@@ -3004,6 +3004,95 @@ option.bold {
     align-items: center;
 }
 
+
+/* Perfect10 profile deactivation */
+
+.profileManagementCard {
+    margin-top: 1.5rem;
+}
+
+.profileManagementCard > p {
+    margin-bottom: 1rem;
+}
+
+.profileManagementActions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.profileDeactivateButton,
+.profileDeactivateCancel {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0.7rem 1rem;
+    border-radius: 0.5rem;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
+}
+
+.profileDeactivateButton {
+    border: 1px solid #b91c1c;
+    background: transparent;
+    color: #dc2626;
+}
+
+.profileDeactivateButton:hover:not(:disabled) {
+    background: rgba(220, 38, 38, 0.1);
+}
+
+.profileDeactivateButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.profileDeactivationConfirmation {
+    padding: 1rem;
+    border: 1px solid rgba(220, 38, 38, 0.4);
+    border-radius: 0.75rem;
+}
+
+.profileDeactivationConfirmation h3 {
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+}
+
+.profileDeactivationConfirmation p {
+    margin-bottom: 0.75rem;
+}
+
+.profileDeactivationConfirmation .profileManagementActions {
+    margin-top: 1rem;
+}
+
+.profileDeactivateConfirm {
+    background: #b91c1c;
+    color: #fff;
+}
+
+.profileDeactivateConfirm:hover {
+    background: #991b1b;
+    color: #fff;
+}
+
+.profileDeactivateCancel {
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+}
+
+.profileDeactivateCancel:hover {
+    background: rgba(128, 128, 128, 0.12);
+}
+
+
 /* -- END OF USER ACCOUNT PAGE */
 
 .clubInviteList {

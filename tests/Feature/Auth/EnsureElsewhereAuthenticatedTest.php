@@ -44,6 +44,12 @@ class EnsureElsewhereAuthenticatedTest extends TestCase
                     'message' => 'Authenticated',
                 ]);
             });
+
+            Route::post('/_test/elsewhere-protected-write', function () {
+                return response()->json([
+                    'message' => 'Write completed',
+                ]);
+            });
         });
     }
 
@@ -257,5 +263,26 @@ class EnsureElsewhereAuthenticatedTest extends TestCase
             ->assertRedirect(
                 route('elsewhere.auth.redirect')
             );
+    }
+
+    public function test_denied_post_cannot_execute_and_clears_session(): void
+    {
+        $this->mockMembership(
+            ElsewhereMembershipService::DENIED
+        );
+
+        $response = $this
+            ->withSession([
+                'elsewhere_auth_id' => self::AUTH_ID,
+            ])
+            ->postJson('/_test/elsewhere-protected-write');
+
+        $response->assertForbidden();
+
+        $response->assertDontSee('Write completed');
+
+        $response->assertSessionMissing(
+            'elsewhere_auth_id'
+        );
     }
 }

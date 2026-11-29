@@ -1,6 +1,7 @@
 import ContentBanner from '@/components/perfect10/app/ContentBanner';
 import ProfileClubCard from '@/components/perfect10/profile/ProfileClubCard';
 import ProfileDetailsCard from '@/components/perfect10/profile/ProfileDetailsCard';
+import ProfileManagementCard from '@/components/perfect10/profile/ProfileManagementCard';
 
 type ProfileData = {
     profile_id: string;
@@ -19,9 +20,14 @@ type OwnedClubData = {
 type Props = {
     profile: ProfileData;
     ownedClub: OwnedClubData | null;
+    deactivationUrl: string | null;
 };
 
-export default function Profile({ profile, ownedClub }: Props) {
+export default function Profile({
+    profile,
+    ownedClub,
+    deactivationUrl,
+}: Props) {
     return (
         <div className="pageShell">
             <ContentBanner title="Profile" />
@@ -30,6 +36,10 @@ export default function Profile({ profile, ownedClub }: Props) {
                 <ProfileDetailsCard profile={profile} />
 
                 <ProfileClubCard ownedClub={ownedClub} />
+
+                <ProfileManagementCard
+                    deactivationUrl={deactivationUrl}
+                />
             </div>
         </div>
     );

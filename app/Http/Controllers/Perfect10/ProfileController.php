@@ -45,6 +45,25 @@ class ProfileController extends Controller
             ->first()
             ?->club;
 
+        $elsewhereUrl = config('elsewhere.url');
+
+        $deactivationUrl = null;
+
+        if (
+            is_string($elsewhereUrl) &&
+            filter_var($elsewhereUrl, FILTER_VALIDATE_URL) &&
+            in_array(
+                parse_url($elsewhereUrl, PHP_URL_SCHEME),
+                ['http', 'https'],
+                true
+            ) &&
+            parse_url($elsewhereUrl, PHP_URL_USER) === null &&
+            parse_url($elsewhereUrl, PHP_URL_PASS) === null
+        ) {
+            $deactivationUrl = rtrim($elsewhereUrl, '/')
+                .'/apps/perfect10/deactivate';
+        }
+
         return Inertia::render('perfect10/profile', [
             'flavours' => $flavours,
             'flavour' => $selectedFlavourData,
@@ -64,6 +83,8 @@ class ProfileController extends Controller
                     'is_active' => $ownedClub->is_active,
                 ]
                 : null,
+
+            'deactivationUrl' => $deactivationUrl,
         ]);
     }
 
