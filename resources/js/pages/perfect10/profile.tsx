@@ -37,9 +37,7 @@ export default function Profile({
 
                 <ProfileClubCard ownedClub={ownedClub} />
 
-                <ProfileManagementCard
-                    deactivationUrl={deactivationUrl}
-                />
+                <ProfileManagementCard deactivationUrl={deactivationUrl} />
             </div>
         </div>
     );

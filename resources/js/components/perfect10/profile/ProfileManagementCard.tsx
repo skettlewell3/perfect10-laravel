@@ -4,9 +4,7 @@ type Props = {
     deactivationUrl: string | null;
 };
 
-export default function ProfileManagementCard({
-    deactivationUrl,
-}: Props) {
+export default function ProfileManagementCard({ deactivationUrl }: Props) {
     const [confirming, setConfirming] = useState(false);
 
     return (
@@ -14,8 +12,8 @@ export default function ProfileManagementCard({
             <h2>Profile Management</h2>
 
             <p>
-                You can deactivate your Perfect10 profile without deleting
-                your account or losing your existing game history.
+                You can deactivate your Perfect10 profile without deleting your
+                account or losing your existing game history.
             </p>
 
             {!confirming ? (
@@ -46,14 +44,13 @@ export default function ProfileManagementCard({
                     </h3>
 
                     <p>
-                        You will lose access to Perfect10 until you
-                        reactivate your profile through Elsewhere.
+                        You will lose access to Perfect10 until you reactivate
+                        your profile through Elsewhere.
                     </p>
 
                     <p>
-                        Your predictions, scores and historical records
-                        will be preserved. Your Elsewhere account will
-                        remain active.
+                        Your predictions, scores and historical records will be
+                        preserved. Your Elsewhere account will remain active.
                     </p>
 
                     <div className="profileManagementActions">

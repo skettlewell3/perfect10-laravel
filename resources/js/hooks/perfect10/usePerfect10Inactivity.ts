@@ -65,9 +65,7 @@ export default function usePerfect10Inactivity(): void {
             }
         }
 
-        async function checkSession(
-            force = false,
-        ): Promise<boolean> {
+        async function checkSession(force = false): Promise<boolean> {
             if (
                 disposed ||
                 redirecting ||
@@ -85,16 +83,14 @@ export default function usePerfect10Inactivity(): void {
             if (
                 !force &&
                 lastSuccessfulStatusAt > 0 &&
-                now - lastSuccessfulStatusAt <
-                    STATUS_CHECK_INTERVAL_MS
+                now - lastSuccessfulStatusAt < STATUS_CHECK_INTERVAL_MS
             ) {
                 return true;
             }
 
             if (
                 lastStatusAttemptAt > 0 &&
-                now - lastStatusAttemptAt <
-                    STATUS_CHECK_INTERVAL_MS
+                now - lastStatusAttemptAt < STATUS_CHECK_INTERVAL_MS
             ) {
                 return false;
             }
@@ -156,8 +152,7 @@ export default function usePerfect10Inactivity(): void {
 
             if (
                 lastActivityReportAt > 0 &&
-                now - lastActivityReportAt <
-                    ACTIVITY_REPORT_INTERVAL_MS
+                now - lastActivityReportAt < ACTIVITY_REPORT_INTERVAL_MS
             ) {
                 return;
             }
@@ -219,33 +214,21 @@ export default function usePerfect10Inactivity(): void {
             void checkSession(true);
         }
 
-        document.addEventListener(
-            'pointerdown',
-            onMeaningfulActivity,
-            { passive: true },
-        );
+        document.addEventListener('pointerdown', onMeaningfulActivity, {
+            passive: true,
+        });
 
-        document.addEventListener(
-            'keydown',
-            onMeaningfulActivity,
-        );
+        document.addEventListener('keydown', onMeaningfulActivity);
 
-        document.addEventListener(
-            'wheel',
-            onMeaningfulActivity,
-            { passive: true },
-        );
+        document.addEventListener('wheel', onMeaningfulActivity, {
+            passive: true,
+        });
 
-        document.addEventListener(
-            'touchstart',
-            onMeaningfulActivity,
-            { passive: true },
-        );
+        document.addEventListener('touchstart', onMeaningfulActivity, {
+            passive: true,
+        });
 
-        document.addEventListener(
-            'visibilitychange',
-            onVisibilityChange,
-        );
+        document.addEventListener('visibilitychange', onVisibilityChange);
 
         window.addEventListener('focus', onFocus);
         window.addEventListener('pageshow', onFocus);
@@ -259,25 +242,13 @@ export default function usePerfect10Inactivity(): void {
 
             controller.abort();
 
-            document.removeEventListener(
-                'pointerdown',
-                onMeaningfulActivity,
-            );
+            document.removeEventListener('pointerdown', onMeaningfulActivity);
 
-            document.removeEventListener(
-                'keydown',
-                onMeaningfulActivity,
-            );
+            document.removeEventListener('keydown', onMeaningfulActivity);
 
-            document.removeEventListener(
-                'wheel',
-                onMeaningfulActivity,
-            );
+            document.removeEventListener('wheel', onMeaningfulActivity);
 
-            document.removeEventListener(
-                'touchstart',
-                onMeaningfulActivity,
-            );
+            document.removeEventListener('touchstart', onMeaningfulActivity);
 
             document.removeEventListener(
                 'visibilitychange',
