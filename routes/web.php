@@ -13,9 +13,11 @@ use App\Http\Controllers\Perfect10\MatchController;
 use App\Http\Controllers\Perfect10\PredictionSubmissionController;
 use App\Http\Controllers\Perfect10\ProfileController;
 use App\Http\Controllers\Perfect10\StatsController;
+use App\Http\Middleware\EnforcePerfect10Inactivity;
 use App\Http\Middleware\EnsureElsewhereAuthenticated;
 use App\Http\Middleware\EnsurePerfect10Profile;
 use App\Services\Perfect10\Perfect10RequestContext;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get(
@@ -33,7 +35,25 @@ Route::post(
     [ElsewhereAuthController::class, 'logout']
 )->name('elsewhere.auth.logout');
 
-Route::middleware(EnsureElsewhereAuthenticated::class)->group(function (): void {
+Route::middleware([
+    EnsureElsewhereAuthenticated::class,
+    EnforcePerfect10Inactivity::class,
+])->group(function (): void {
+
+    Route::post('/auth/activity', function (Request $request) {
+        $request->session()->put(
+            'perfect10_last_meaningful_activity_at',
+            now()->timestamp
+        );
+
+        return response()->noContent();
+    })
+        ->middleware('throttle:12,1')
+        ->name('perfect10.activity');
+
+    Route::get('/auth/activity/status', function () {
+        return response()->noContent();
+    })->name('perfect10.activity.status');
 
     Route::get('/', function (
         Perfect10RequestContext $context

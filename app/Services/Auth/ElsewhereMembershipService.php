@@ -96,11 +96,13 @@ class ElsewhereMembershipService
         }
 
         /*
-         * Avoid calling Elsewhere on every request.
+         * Cache successful verification for safe requests.
          *
-         * Only successful verification is cached.
+         * State-changing requests must verify membership
+         * against Elsewhere before proceeding.
          */
         if (
+            $request->isMethodSafe() &&
             is_int($verifiedAt) &&
             $verifiedAt <= $now &&
             $now - $verifiedAt < self::VERIFICATION_INTERVAL

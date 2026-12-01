@@ -29,7 +29,8 @@ class ElsewhereMembershipServiceTest extends TestCase
     }
 
     private function authenticatedRequest(
-        array $overrides = []
+        array $overrides = [],
+        string $method = 'GET'
     ): Request {
         $session = app('session')->driver('array');
 
@@ -50,7 +51,7 @@ class ElsewhereMembershipServiceTest extends TestCase
             'elsewhere_membership_verified_at' => null,
         ], $overrides));
 
-        $request = Request::create('/');
+        $request = Request::create('/', $method);
 
         $request->setLaravelSession($session);
 
@@ -115,6 +116,60 @@ class ElsewhereMembershipServiceTest extends TestCase
         );
 
         Http::assertNothingSent();
+    }
+
+    public function test_state_changing_requests_ignore_recent_verification(): void
+    {
+        Http::fake([
+            self::ELSEWHERE_URL.'/api/auth/me' => Http::response([
+                'message' => 'Application membership required.',
+            ], 403),
+        ]);
+
+        foreach (['POST', 'PATCH', 'DELETE'] as $method) {
+            $request = $this->authenticatedRequest([
+                'elsewhere_membership_verified_at' => now()
+                    ->subSeconds(30)
+                    ->timestamp,
+            ], $method);
+
+            $this->assertSame(
+                ElsewhereMembershipService::DENIED,
+                $this->verify($request),
+                "{$method} must not use cached verification."
+            );
+        }
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_active_post_refreshes_membership_verification(): void
+    {
+        Http::fake([
+            self::ELSEWHERE_URL.'/api/auth/me' => Http::response([
+                'auth_id' => self::AUTH_ID,
+            ], 200),
+        ]);
+
+        $request = $this->authenticatedRequest([
+            'elsewhere_membership_verified_at' => now()
+                ->subSeconds(30)
+                ->timestamp,
+        ], 'POST');
+
+        $this->assertSame(
+            ElsewhereMembershipService::ACTIVE,
+            $this->verify($request)
+        );
+
+        $this->assertSame(
+            now()->timestamp,
+            $request->session()->get(
+                'elsewhere_membership_verified_at'
+            )
+        );
+
+        Http::assertSentCount(1);
     }
 
     public function test_expired_verification_checks_elsewhere_again(): void
