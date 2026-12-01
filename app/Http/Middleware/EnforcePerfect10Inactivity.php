@@ -17,7 +17,7 @@ class EnforcePerfect10Inactivity
     ): Response {
         $session = $request->session();
 
-        $now = now()->timestamp;
+        $now = (int) now()->timestamp;
 
         $lastActivity = $session->get(self::SESSION_KEY);
 

@@ -33,7 +33,7 @@ class ProfileProvisioningService
             ]
         );
 
-        $profileId = $result?->profile_id ?? null;
+        $profileId = $result->profile_id ?? null;
 
         if (! is_string($profileId) || $profileId === '') {
             throw new RuntimeException(
