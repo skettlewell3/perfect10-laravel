@@ -22,6 +22,7 @@ class ElsewhereAuthController extends Controller
             'elsewhere_oauth_refresh_token',
             'elsewhere_oauth_expires_at',
             'elsewhere_membership_verified_at',
+            'perfect10_last_meaningful_activity_at',
         ]);
         $request->session()->regenerate();
 
@@ -188,6 +189,7 @@ class ElsewhereAuthController extends Controller
                 ->timestamp,
 
             'elsewhere_membership_verified_at' => now()->timestamp,
+            'perfect10_last_meaningful_activity_at' => now()->timestamp,
         ]);
 
         $request->session()->regenerate();
