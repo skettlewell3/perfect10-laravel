@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Integration\Perfect10;
+namespace Tests\Integration;
 
 use App\Services\Perfect10\PredictionSubmissionService;
 use Carbon\CarbonImmutable;
