@@ -175,5 +175,3 @@ Route::middleware([
     });
 
 });
-
-require __DIR__.'/settings.php';
