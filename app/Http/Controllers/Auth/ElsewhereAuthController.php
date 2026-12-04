@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Perfect10\UserProfile;
+use App\Services\Auth\ElsewhereTokenRevocationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class ElsewhereAuthController extends Controller
 {
@@ -197,10 +200,20 @@ class ElsewhereAuthController extends Controller
         return redirect('/');
     }
 
-    public function logout(Request $request): Response
-    {
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+    public function logout(
+        Request $request,
+        ElsewhereTokenRevocationService $revocation
+    ): Response {
+        try {
+            $revocation->revoke($request);
+        } catch (Throwable) {
+            Log::warning(
+                'Elsewhere token revocation failed unexpectedly.'
+            );
+        } finally {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return Inertia::location(
             $this->baseUrl().'/auth/logout/perfect10'
