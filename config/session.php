@@ -105,6 +105,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Session Blocking
+    |--------------------------------------------------------------------------
+    |
+    | Prevent concurrent requests from loading and modifying the same session
+    | simultaneously, including requests that refresh Elsewhere OAuth tokens.
+    |
+    */
+
+    'block' => (bool) env('SESSION_BLOCK', true),
+
+    'block_store' => env('SESSION_BLOCK_STORE', 'file'),
+
+    'block_lock_seconds' => (int) env('SESSION_BLOCK_LOCK_SECONDS', 120),
+
+    'block_wait_seconds' => (int) env('SESSION_BLOCK_WAIT_SECONDS', 15),
+
+    /*
+    |--------------------------------------------------------------------------
     | Session Sweeping Lottery
     |--------------------------------------------------------------------------
     |

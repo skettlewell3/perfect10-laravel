@@ -24,7 +24,7 @@ class ElsewhereAuthController extends Controller
             'elsewhere_membership_verified_at',
             'perfect10_last_meaningful_activity_at',
         ]);
-        $request->session()->regenerate();
+        $request->session()->regenerate(true);
 
         $baseUrl = $this->baseUrl();
         $clientId = $this->clientId();
@@ -192,7 +192,7 @@ class ElsewhereAuthController extends Controller
             'perfect10_last_meaningful_activity_at' => now()->timestamp,
         ]);
 
-        $request->session()->regenerate();
+        $request->session()->regenerate(true);
 
         return redirect('/');
     }

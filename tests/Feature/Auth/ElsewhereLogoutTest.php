@@ -71,4 +71,73 @@ class ElsewhereLogoutTest extends TestCase
             'perfect10.last_flavour'
         );
     }
+
+    public function test_logout_destroys_previous_authenticated_session(): void
+    {
+        $session = app('session')->driver();
+
+        $session->start();
+
+        $session->put([
+            'elsewhere_auth_id' => self::AUTH_ID,
+            'elsewhere_oauth_access_token' => 'test-access-token',
+            'elsewhere_oauth_refresh_token' => 'test-refresh-token',
+            'perfect10_last_meaningful_activity_at' => now()->timestamp,
+        ]);
+
+        $session->save();
+
+        $previousSessionId = $session->getId();
+        $previousCsrfToken = $session->token();
+        $handler = $session->getHandler();
+
+        $this->assertNotEmpty(
+            $handler->read($previousSessionId)
+        );
+
+        $response = $this
+            ->withCookie(
+                config('session.cookie'),
+                $previousSessionId
+            )
+            ->withHeader('X-Inertia', 'true')
+            ->post(route('elsewhere.auth.logout'));
+
+        $response->assertStatus(409);
+
+        $response->assertHeader(
+            'X-Inertia-Location',
+            'http://127.0.0.1:8000/auth/logout/perfect10'
+        );
+
+        $this->assertNotSame(
+            $previousSessionId,
+            $session->getId()
+        );
+
+        $this->assertNotSame(
+            $previousCsrfToken,
+            $session->token()
+        );
+
+        $this->assertEmpty(
+            $handler->read($previousSessionId)
+        );
+
+        $response->assertSessionMissing(
+            'elsewhere_auth_id'
+        );
+
+        $response->assertSessionMissing(
+            'elsewhere_oauth_access_token'
+        );
+
+        $response->assertSessionMissing(
+            'elsewhere_oauth_refresh_token'
+        );
+
+        $response->assertSessionMissing(
+            'perfect10_last_meaningful_activity_at'
+        );
+    }
 }

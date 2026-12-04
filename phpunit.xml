@@ -29,6 +29,10 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="SESSION_BLOCK" value="true" force="true"/>
+        <env name="SESSION_BLOCK_STORE" value="array" force="true"/>
+        <env name="SESSION_BLOCK_LOCK_SECONDS" value="120" force="true"/>
+        <env name="SESSION_BLOCK_WAIT_SECONDS" value="0" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

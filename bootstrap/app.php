@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -28,4 +29,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (LockTimeoutException $exception, Request $request) {
+            $message = 'Perfect10 is temporarily busy. Please try again shortly.';
+
+            $headers = [
+                'Retry-After' => '2',
+                'Cache-Control' => 'no-store',
+            ];
+
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'code' => 'lock_timeout',
+                ], 503, $headers);
+            }
+
+            return response($message, 503, $headers);
+        });
     })->create();

@@ -437,4 +437,124 @@ class ElsewhereAuthControllerTest extends TestCase
             'elsewhere_oauth_verifier'
         );
     }
+
+    public function test_starting_login_destroys_previous_session(): void
+    {
+        $session = app('session')->driver();
+
+        $session->start();
+
+        $session->put([
+            'elsewhere_auth_id' => self::AUTH_ID,
+            'elsewhere_oauth_access_token' => 'previous-access-token',
+            'elsewhere_oauth_refresh_token' => 'previous-refresh-token',
+        ]);
+
+        $session->save();
+
+        $previousSessionId = $session->getId();
+        $handler = $session->getHandler();
+
+        $this->assertNotEmpty(
+            $handler->read($previousSessionId)
+        );
+
+        $response = $this
+            ->withCookie(
+                config('session.cookie'),
+                $previousSessionId
+            )
+            ->get(route('elsewhere.auth.redirect'));
+
+        $response->assertRedirect();
+
+        $this->assertNotSame(
+            $previousSessionId,
+            $session->getId()
+        );
+
+        $this->assertEmpty(
+            $handler->read($previousSessionId)
+        );
+
+        $response->assertSessionMissing(
+            'elsewhere_auth_id'
+        );
+
+        $response->assertSessionMissing(
+            'elsewhere_oauth_access_token'
+        );
+
+        $response->assertSessionMissing(
+            'elsewhere_oauth_refresh_token'
+        );
+
+        $response->assertSessionHas(
+            'elsewhere_oauth_state'
+        );
+
+        $response->assertSessionHas(
+            'elsewhere_oauth_verifier'
+        );
+
+        Http::assertNothingSent();
+    }
+
+    public function test_successful_callback_destroys_previous_oauth_session(): void
+    {
+        $this->createUserProfile();
+
+        $this->fakeSuccessfulExchange();
+
+        $session = app('session')->driver();
+
+        $session->start();
+
+        $session->put([
+            'elsewhere_oauth_state' => self::STATE,
+            'elsewhere_oauth_verifier' => self::VERIFIER,
+        ]);
+
+        $session->save();
+
+        $previousSessionId = $session->getId();
+        $handler = $session->getHandler();
+
+        $this->assertNotEmpty(
+            $handler->read($previousSessionId)
+        );
+
+        $response = $this
+            ->withCookie(
+                config('session.cookie'),
+                $previousSessionId
+            )
+            ->get($this->callbackUrl());
+
+        $response->assertRedirect('/');
+
+        $this->assertNotSame(
+            $previousSessionId,
+            $session->getId()
+        );
+
+        $this->assertEmpty(
+            $handler->read($previousSessionId)
+        );
+
+        $response->assertSessionHas(
+            'elsewhere_auth_id',
+            self::AUTH_ID
+        );
+
+        $response->assertSessionMissing(
+            'elsewhere_oauth_state'
+        );
+
+        $response->assertSessionMissing(
+            'elsewhere_oauth_verifier'
+        );
+
+        Http::assertSentCount(2);
+    }
 }
