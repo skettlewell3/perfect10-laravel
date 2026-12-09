@@ -3,9 +3,11 @@
 namespace Tests\Feature\Auth;
 
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -107,6 +109,27 @@ class ElsewhereAuthControllerTest extends TestCase
                 'auth_id' => self::AUTH_ID,
             ], 200),
         ]);
+    }
+
+    private function assertFailedCallbackSessionIsClean(): void
+    {
+        $fields = [
+            'elsewhere_auth_id',
+            'elsewhere_oauth_access_token',
+            'elsewhere_oauth_refresh_token',
+            'elsewhere_oauth_expires_at',
+            'elsewhere_membership_verified_at',
+            'perfect10_last_meaningful_activity_at',
+            'elsewhere_oauth_state',
+            'elsewhere_oauth_verifier',
+        ];
+
+        foreach ($fields as $field) {
+            $this->assertFalse(
+                session()->exists($field),
+                "Unexpected session field: {$field}"
+            );
+        }
     }
 
     public function test_redirect_generates_pkce_parameters(): void
@@ -276,6 +299,96 @@ class ElsewhereAuthControllerTest extends TestCase
         );
 
         Http::assertSentCount(1);
+    }
+
+    public function test_callback_token_exchange_connection_failure_is_sanitised(): void
+    {
+        Http::fake(function (ClientRequest $request) {
+            $this->assertSame(
+                self::ELSEWHERE_URL.'/oauth/token',
+                $request->url()
+            );
+
+            throw new ConnectionException(
+                'Connection failed with synthetic-sensitive-verifier'
+            );
+        });
+
+        Log::shouldReceive('warning')
+            ->once()
+            ->with(
+                'Elsewhere OAuth token exchange unavailable: connection failed.'
+            );
+
+        $response = $this
+            ->withOAuthSession()
+            ->getJson($this->callbackUrl());
+
+        $response->assertStatus(503);
+
+        $response->assertJsonPath(
+            'message',
+            'Elsewhere authentication is temporarily unavailable.'
+        );
+
+        $response->assertDontSee(
+            'synthetic-sensitive-verifier'
+        );
+
+        $this->assertFailedCallbackSessionIsClean();
+    }
+
+    public function test_callback_identity_connection_failure_is_sanitised(): void
+    {
+        Http::fake(function (ClientRequest $request) {
+            if ($request->url() === self::ELSEWHERE_URL.'/oauth/token') {
+                return Http::response([
+                    'access_token' => 'synthetic-access-token',
+                    'refresh_token' => 'synthetic-refresh-token',
+                    'token_type' => 'Bearer',
+                    'expires_in' => 900,
+                ], 200);
+            }
+
+            $this->assertSame(
+                self::ELSEWHERE_URL.'/api/auth/me',
+                $request->url()
+            );
+
+            $this->assertTrue(
+                $request->hasHeader(
+                    'Authorization',
+                    'Bearer synthetic-access-token'
+                )
+            );
+
+            throw new ConnectionException(
+                'Connection failed with synthetic-sensitive-access-token'
+            );
+        });
+
+        Log::shouldReceive('warning')
+            ->once()
+            ->with(
+                'Elsewhere OAuth identity verification unavailable: connection failed.'
+            );
+
+        $response = $this
+            ->withOAuthSession()
+            ->getJson($this->callbackUrl());
+
+        $response->assertStatus(503);
+
+        $response->assertJsonPath(
+            'message',
+            'Elsewhere authentication is temporarily unavailable.'
+        );
+
+        $response->assertDontSee(
+            'synthetic-sensitive-access-token'
+        );
+
+        $this->assertFailedCallbackSessionIsClean();
     }
 
     public function test_callback_rejects_missing_access_token(): void

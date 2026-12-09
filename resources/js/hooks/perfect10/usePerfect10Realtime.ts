@@ -22,10 +22,12 @@ export default function usePerfect10Realtime() {
             .on('broadcast', { event: 'fixture_changed' }, ({ payload }) => {
                 const update = payload as FixtureRealtimePayload;
 
-                console.log(
-                    '[Perfect10 Realtime] Fixture event received:',
-                    update,
-                );
+                if (import.meta.env.DEV) {
+                    console.log(
+                        '[Perfect10 Realtime] Fixture event received:',
+                        update,
+                    );
+                }
 
                 if (
                     !Number.isSafeInteger(update.fixture_id) ||
@@ -51,13 +53,21 @@ export default function usePerfect10Realtime() {
                 }
             })
             .subscribe((status, error) => {
-                console.log('[Perfect10 Realtime] Status:', status);
+                if (import.meta.env.DEV) {
+                    console.log('[Perfect10 Realtime] Status:', status);
+                }
 
                 if (error) {
-                    console.error(
-                        '[Perfect10 Realtime] Subscription error:',
-                        error,
-                    );
+                    if (import.meta.env.DEV) {
+                        console.error(
+                            '[Perfect10 Realtime] Subscription error:',
+                            error,
+                        );
+                    } else {
+                        console.error(
+                            '[Perfect10 Realtime] Subscription failed.',
+                        );
+                    }
                 }
             });
 

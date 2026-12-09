@@ -70,10 +70,16 @@ export default function useFixtureLeaderboard({
                 }
             } catch (fetchError) {
                 if (!requestController.signal.aborted) {
-                    console.error(
-                        '[Perfect10 Realtime] Leaderboard refresh failed:',
-                        fetchError,
-                    );
+                    if (import.meta.env.DEV) {
+                        console.error(
+                            '[Perfect10 Realtime] Leaderboard refresh failed:',
+                            fetchError,
+                        );
+                    } else {
+                        console.error(
+                            '[Perfect10 Realtime] Leaderboard refresh failed.',
+                        );
+                    }
 
                     setError('Unable to load leaderboard.');
                 }

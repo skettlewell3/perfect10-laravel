@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\VerifyElsewhereProvisioningSignature;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
@@ -193,14 +194,44 @@ class VerifyElsewhereProvisioningSignatureTest extends TestCase
 
     public function test_cache_failure_returns_503(): void
     {
+        $exception = new RuntimeException(
+            'Cache failure containing synthetic-sensitive-nonce',
+            0,
+            new RuntimeException(
+                'Connection containing synthetic-cache-credential'
+            )
+        );
+
         Cache::shouldReceive('store')
             ->once()
             ->with('array')
-            ->andThrow(
-                new RuntimeException('Cache unavailable')
+            ->andThrow($exception);
+
+        Log::shouldReceive('error')
+            ->once()
+            ->with(
+                'Provisioning replay protection unavailable.',
+                [
+                    'exception_type' => RuntimeException::class,
+                    'file' => basename($exception->getFile()),
+                    'line' => $exception->getLine(),
+                ]
             );
 
         $this->sendSignedRequest()
-            ->assertStatus(503);
+            ->assertStatus(503)
+            ->assertJsonPath(
+                'message',
+                'Provisioning replay protection unavailable.'
+            )
+            ->assertJsonMissing([
+                'accepted' => true,
+            ])
+            ->assertDontSee(
+                'synthetic-sensitive-nonce'
+            )
+            ->assertDontSee(
+                'synthetic-cache-credential'
+            );
     }
 }

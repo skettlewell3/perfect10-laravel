@@ -69,10 +69,16 @@ export default function usePredictionScoreLiveUpdates(
                 }));
             } catch (error) {
                 if (!controller.signal.aborted) {
-                    console.error(
-                        '[Perfect10 Realtime] Prediction refresh failed:',
-                        error,
-                    );
+                    if (import.meta.env.DEV) {
+                        console.error(
+                            '[Perfect10 Realtime] Prediction refresh failed:',
+                            error,
+                        );
+                    } else {
+                        console.error(
+                            '[Perfect10 Realtime] Prediction refresh failed.',
+                        );
+                    }
                 }
             } finally {
                 if (controllers.get(fixtureId) === controller) {

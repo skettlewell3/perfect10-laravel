@@ -21,7 +21,12 @@ export function useClipboard(): UseClipboardReturn {
 
             return true;
         } catch (error) {
-            console.warn('Copy failed', error);
+            if (import.meta.env.DEV) {
+                console.warn('Copy failed', error);
+            } else {
+                console.warn('Copy failed');
+            }
+
             setCopiedText(null);
 
             return false;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Perfect10\UserProfile;
 use App\Services\Auth\ElsewhereTokenRevocationService;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -27,6 +28,7 @@ class ElsewhereAuthController extends Controller
             'elsewhere_membership_verified_at',
             'perfect10_last_meaningful_activity_at',
         ]);
+
         $request->session()->regenerate(true);
 
         $baseUrl = $this->baseUrl();
@@ -104,16 +106,27 @@ class ElsewhereAuthController extends Controller
             'Missing authorization code.'
         );
 
-        $tokenResponse = Http::asForm()
-            ->acceptJson()
-            ->timeout(10)
-            ->post($this->baseUrl().'/oauth/token', [
-                'grant_type' => 'authorization_code',
-                'client_id' => $this->clientId(),
-                'redirect_uri' => $this->redirectUri(),
-                'code' => $code,
-                'code_verifier' => $verifier,
-            ]);
+        try {
+            $tokenResponse = Http::asForm()
+                ->acceptJson()
+                ->timeout(10)
+                ->post($this->baseUrl().'/oauth/token', [
+                    'grant_type' => 'authorization_code',
+                    'client_id' => $this->clientId(),
+                    'redirect_uri' => $this->redirectUri(),
+                    'code' => $code,
+                    'code_verifier' => $verifier,
+                ]);
+        } catch (ConnectionException) {
+            Log::warning(
+                'Elsewhere OAuth token exchange unavailable: connection failed.'
+            );
+
+            abort(
+                503,
+                'Elsewhere authentication is temporarily unavailable.'
+            );
+        }
 
         abort_unless(
             $tokenResponse->successful(),
@@ -146,10 +159,21 @@ class ElsewhereAuthController extends Controller
             'Elsewhere did not return a valid token expiry.'
         );
 
-        $identityResponse = Http::withToken($accessToken)
-            ->acceptJson()
-            ->timeout(10)
-            ->get($this->baseUrl().'/api/auth/me');
+        try {
+            $identityResponse = Http::withToken($accessToken)
+                ->acceptJson()
+                ->timeout(10)
+                ->get($this->baseUrl().'/api/auth/me');
+        } catch (ConnectionException) {
+            Log::warning(
+                'Elsewhere OAuth identity verification unavailable: connection failed.'
+            );
+
+            abort(
+                503,
+                'Elsewhere authentication is temporarily unavailable.'
+            );
+        }
 
         abort_unless(
             $identityResponse->successful(),

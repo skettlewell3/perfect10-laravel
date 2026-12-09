@@ -81,10 +81,16 @@ export default function useFixtureLiveUpdates(
                 }));
             } catch (error) {
                 if (!controller.signal.aborted) {
-                    console.error(
-                        '[Perfect10 Realtime] Fixture refresh failed:',
-                        error,
-                    );
+                    if (import.meta.env.DEV) {
+                        console.error(
+                            '[Perfect10 Realtime] Fixture refresh failed:',
+                            error,
+                        );
+                    } else {
+                        console.error(
+                            '[Perfect10 Realtime] Fixture refresh failed.',
+                        );
+                    }
                 }
             } finally {
                 if (controllers.get(fixtureId) === controller) {

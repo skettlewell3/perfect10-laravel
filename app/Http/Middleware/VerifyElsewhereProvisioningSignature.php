@@ -5,7 +5,9 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class VerifyElsewhereProvisioningSignature
 {
@@ -111,8 +113,15 @@ class VerifyElsewhereProvisioningSignature
                 true,
                 ($tolerance * 2) + 60
             );
-        } catch (\Throwable $exception) {
-            report($exception);
+        } catch (Throwable $exception) {
+            Log::error(
+                'Provisioning replay protection unavailable.',
+                [
+                    'exception_type' => $exception::class,
+                    'file' => basename($exception->getFile()),
+                    'line' => $exception->getLine(),
+                ]
+            );
 
             abort(503, 'Provisioning replay protection unavailable.');
         }

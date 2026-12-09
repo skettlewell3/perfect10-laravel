@@ -30,6 +30,19 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
+        $exceptions->dontFlash([
+            'current_password',
+            'password',
+            'password_confirmation',
+            'token',
+            'access_token',
+            'refresh_token',
+            'client_secret',
+            'code_verifier',
+            'code',
+            'state',
+        ]);
+
         $exceptions->render(function (LockTimeoutException $exception, Request $request) {
             $message = 'Perfect10 is temporarily busy. Please try again shortly.';
 
