@@ -75,6 +75,36 @@ must be assessed explicitly.
 Default privileges must be reviewed to prevent
 unintended access to newly created objects.
 
+Application database objects should use a restricted
+default access model.
+
+Necessary privileges must be granted deliberately
+as part of their migrations.
+
+Ordinary application roles should not receive
+TRUNCATE, REFERENCES, TRIGGER or MAINTAIN privileges
+without explicit justification.
+
+Table-wide SELECT and UPDATE privileges must be
+assessed against the sensitivity and editability
+of individual columns.
+
+Column-specific privileges or controlled functions
+should be used where necessary to restrict access.
+
+Sequence privileges must be assessed independently
+of table privileges.
+
+Sequence UPDATE privileges should not be granted to
+ordinary application roles without explicit justification.
+
+Sequence USAGE should be granted only where required
+for authorised operations.
+
+PostgreSQL built-in default privileges, inherited
+privileges and configured default ACLs must all
+be considered.
+
 Avoid broad grants unless their necessity has
 been established and documented.
 
@@ -183,8 +213,29 @@ must use a trusted authentication context.
 Caller-supplied profile identifiers must not be
 treated as proof of identity.
 
+Application and authentication identifiers must
+be protected from unauthorised modification.
+
+User-editable profile attributes must be explicitly
+distinguished from protected account attributes.
+
+Lookup functionality must expose only the information
+required for its intended purpose.
+
 Club membership and administrative authority must
 be verified before privileged club operations.
+
+Club membership creation must enforce joining
+eligibility and permitted role assignment.
+
+Users must not be able to assign themselves
+administrative club roles without authorisation.
+
+Club invitation operations must enforce permitted
+participants, authority and status transitions.
+
+Ownership checks alone must not be assumed to
+authorise every possible attribute modification.
 
 Both React and Laravel access paths must be
 considered during the application transition.
@@ -205,6 +256,30 @@ determine submission eligibility.
 
 Client-supplied timestamps must not determine
 whether a prediction deadline has been met.
+
+Each prediction format must have a clearly defined
+authoritative submission window source.
+
+Per-fixture formats must enforce the applicable
+individual fixture submission window.
+
+Gameweek formats must enforce the applicable
+shared gameweek submission window.
+
+Application interfaces, RLS policies, RPC functions
+and automated prediction processing must enforce
+consistent submission window rules.
+
+Prediction opening and closing boundary semantics
+must be explicitly defined and tested.
+
+Club prediction aggregation must respect the
+applicable prediction submission window and
+protect historical scored predictions from
+unauthorised modification.
+
+Authorisation checks must apply consistently
+across all supported prediction write paths.
 
 ## 13. Statistics and data exposure
 

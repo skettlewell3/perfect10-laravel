@@ -198,15 +198,230 @@ See security finding P10-DB-001.
 
 ## 10. Table inventory
 
-Pending Step 26.4.
+The public schema contains 49 application tables.
 
-## 11. Table privileges
+All tables are owned by postgres.
 
-Pending Step 26.5.
+### Competition and football data
+
+- campaign_groups
+- campaigns
+- cities
+- competitions
+- confederations
+- countries
+- fa
+- fixtures
+- gameweeks
+- league_position_history
+- results
+- stages
+- teams
+- teams_domestic
+- teams_national
+- ties
+- venues
+
+### Prediction and scoring
+
+- flavour_competitions
+- flavours
+- leaderboard
+- prediction_formats
+- prediction_scores
+- predictions
+- scoring_criteria
+
+### User profiles and registration
+
+- bot_profiles
+- profiles
+- signup_codes
+- user_profiles
+
+### Clubs and memberships
+
+- club_invites
+- club_memberships
+- club_ownership_transfer_requests
+- club_profiles
+
+### Machine learning and prediction engines
+
+- ml_components
+- ml_engine_components
+- ml_engine_prediction_scoring
+- ml_engine_predictions
+- ml_engines
+- ml_feature_runs
+- ml_feature_snapshots
+- ml_model_profiles
+- ml_modifier
+- ml_p10_profiles
+- ml_prediction_runs
+- ml_profile_engine_history
+- ml_profile_predictions
+- ml_scheduler_runs
+- ml_team_matchup_history
+
+### Application infrastructure
+
+- elsewhere_provisioning_cache
+- migrations
+
+The categorisation is provisional and based on
+current architectural knowledge and object names.
+
+### Selected estimated row counts
+
+Captured on 15 December 2026.
+
+| Table | Estimated rows |
+|---|---:|
+| fixtures | 484 |
+| predictions | 7376 |
+| prediction_scores | 7176 |
+| leaderboard | 828 |
+| user_profiles | 17 |
+| club_profiles | 4 |
+| club_memberships | 14 |
+| campaign_groups | 48 |
+| ml_scheduler_runs | 82576 |
+| ml_feature_runs | 8579 |
+| ml_prediction_runs | 5297 |
+| ml_profile_predictions | 3500 |
+
+These are PostgreSQL statistical estimates rather
+than exact record counts.
+
+## 11. Table and sequence privileges
+
+### Existing table privileges
+
+The anon, authenticated and service_role roles have
+all eight assessed table privileges on 48 tables.
+
+The elsewhere_provisioning_cache table grants no
+direct privileges to these application roles.
+
+No explicit table privileges granted to PUBLIC
+were identified.
+
+No column-specific grants were identified.
+
+See P10-DB-002.
+
+### Sequences
+
+The public schema contains 28 sequences.
+
+All sequences are owned by postgres.
+
+The anon, authenticated and service_role roles
+have SELECT, UPDATE and USAGE on all 28 sequences.
+
+See P10-DB-004.
+
+### Default privileges
+
+Configured default privileges for postgres and
+supabase_admin grant broad application role access
+to newly created public schema objects.
+
+These defaults cover tables, views, sequences
+and functions.
+
+PostgreSQL built-in defaults must also be considered.
+
+See P10-DB-003.
 
 ## 12. Row-level security
 
-Pending Step 26.6.
+| Property | Count |
+|---|---:|
+| Application tables | 49 |
+| RLS enabled | 49 |
+| RLS disabled | 0 |
+| FORCE ROW LEVEL SECURITY enabled | 0 |
+| Tables with policies | 23 |
+| Tables without policies | 26 |
+| Total policies | 34 |
+| Permissive policies | 34 |
+| Restrictive policies | 0 |
+
+### Policy operation coverage
+
+| Operation | Policies |
+|---|---:|
+| SELECT | 26 |
+| INSERT | 5 |
+| UPDATE | 3 |
+| DELETE | 0 |
+| ALL | 0 |
+
+RLS enabled without policies denies ordinary
+row-level access by default.
+
+Elevated connections and SECURITY DEFINER functions
+may operate outside these restrictions.
+
+### Tables without policies
+
+- bot_profiles
+- campaign_groups
+- club_ownership_transfer_requests
+- elsewhere_provisioning_cache
+- leaderboard
+- league_position_history
+- migrations
+- ml_components
+- ml_engine_components
+- ml_engine_prediction_scoring
+- ml_engine_predictions
+- ml_engines
+- ml_feature_runs
+- ml_feature_snapshots
+- ml_model_profiles
+- ml_modifier
+- ml_p10_profiles
+- ml_prediction_runs
+- ml_profile_engine_history
+- ml_profile_predictions
+- ml_scheduler_runs
+- ml_team_matchup_history
+- scoring_criteria
+- signup_codes
+- teams_domestic
+- teams_national
+
+### Priority policy assessment
+
+The following areas require further investigation:
+
+- Club membership insertion authorisation.
+- User profile information visibility.
+- Protected user profile attributes.
+- Club invitation update authorisation.
+- Prediction submission window enforcement.
+
+See security findings P10-DB-005 to P10-DB-009.
+
+### RLS helper functions
+
+Initial helper functions reviewed:
+
+- get_my_profile_id()
+- get_my_club_ids()
+- is_club_admin()
+- can_update_predictions()
+- generate_club_code()
+
+The first four use SECURITY DEFINER.
+
+All five are executable by anon and authenticated.
+
+The complete function security assessment remains
+pending Step 26.7.
 
 ## 13. Functions and RPCs
 
@@ -240,23 +455,83 @@ Pending Step 26.13.
 
 ### Competition groups
 
-The group_letter attribute currently resides in the
-fixtures table.
+The group_letter attribute currently resides in
+the fixtures table.
 
-A normalised competition group structure is planned.
+An existing campaign_groups table represents
+a partially implemented group refactor.
 
-The design must account for:
+Current columns:
 
-- Competition and campaign relationships.
-- Stage relationships.
-- Team group membership.
-- Historical fixture data.
-- Per-fixture format providers.
-- Existing React application compatibility.
-- Laravel application compatibility.
-- Other dependent functions and views.
+- group_id
+- campaign_id
+- team_id
+- group_letter
 
-The final schema design has not yet been agreed.
+Current constraints:
+
+- Primary key on group_id.
+- Foreign key from campaign_id to campaigns.
+- Foreign key from team_id to teams.
+- Unique campaign_id and team_id combination.
+
+The table contains an estimated 48 records.
+
+### Proposed group architecture
+
+The preferred design separates group definitions
+from team group membership.
+
+Proposed tables:
+
+campaign_groups:
+
+- group_id
+- campaign_id
+- group_letter
+
+campaign_group_teams:
+
+- group_id
+- team_id
+
+A group belongs to a campaign rather than an
+individual stage.
+
+Stages represent rounds of fixtures within the
+existing Perfect10 architecture.
+
+For example, the World Cup group phase spans
+three stages while the participating teams
+remain in the same groups.
+
+Group membership must therefore remain independent
+of individual stage identifiers.
+
+Competitions with multiple distinct group phases
+may require an additional architectural concept.
+This does not imply associating groups with
+individual rounds of fixtures.
+
+The final schema design remains subject to
+dependency assessment and migration testing.
+
+### Group migration requirements
+
+- Assess whether campaign_groups can be reused.
+- Preserve existing campaign and team relationships.
+- Validate existing group membership data.
+- Preserve historical fixture data.
+- Assess direct or derived fixture group relationships.
+- Review per-fixture format providers.
+- Maintain existing React compatibility.
+- Maintain Laravel compatibility.
+- Review dependent functions and views.
+- Apply the agreed database security standard.
+- Preserve unique team membership within the
+  appropriate campaign or group-phase scope.
+- Remove fixtures.group_letter only after its
+  dependencies have been safely migrated.
 
 ### Statistics suite
 
@@ -270,3 +545,6 @@ Future development is expected to include:
 
 These features must follow the agreed database
 development standard.
+
+Statistics access must respect user privacy,
+club authorisation and prediction disclosure rules.
