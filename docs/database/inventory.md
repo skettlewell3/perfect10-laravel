@@ -425,7 +425,59 @@ pending Step 26.7.
 
 ## 13. Functions and RPCs
 
-Pending Step 26.7.
+Full inventory pending Step 26.7. Priority review has already
+examined five RLS helpers, four priority routines, a source-text
+caller search and 23 prediction-window-related routines (overlap
+exists between exports).
+
+### Prediction submission paths
+
+- React main calls public.upsert_predictions(jsonb) in
+  src/providers/PredictionProvider.jsx (line 106).
+- That RPC returns void, resolves the caller using get_my_profile_id(),
+  rejects a missing identity, and inserts or updates predictions.
+  It does not explicitly enforce prediction windows.
+- The RPC is SECURITY DEFINER, owned by postgres (BYPASSRLS),
+  has no configured search path and is executable by PUBLIC,
+  anon, authenticated and service_role.
+- Laravel uses PredictionSubmissionController and
+  PredictionSubmissionService, not the legacy submission RPC.
+  The service validates the active campaign, upcoming fixture,
+  gameweek eligibility, effective window, batch completeness and
+  duplicate fixture IDs. The controller validates scores and identity.
+  The service uses a database clock and transactional direct upserts.
+- Laravel reads predictions via get_user_flavour_predictions;
+  its authorisation and execution grants still require review.
+
+### Prediction windows
+
+PFX uses fixture timestamps. GWK fixtures in active league gameweeks
+use shared gameweek timestamps. GWK standalone fixtures without a
+gameweek must belong to a rearranged stage and use fixture timestamps.
+Laravel uses an inclusive opening and exclusive closing boundary.
+
+The existing window-management functions include
+refresh_fixture_prediction_window, sync_gameweek_prediction_window,
+refresh_prediction_windows, handle_postponed_fixture,
+progress_gameweeks and rebuild_gameweek_prediction_windows.
+Preserve existing scheduling behaviour; assess all callers before changes.
+
+Gameweek 16 closes on 19 December 2026 at 12:00 UTC. Nine of ten
+fixtures have later independently calculated closing times in the
+legacy RLS helper. Stored windows agree with the intended gameweek.
+
+### Club maintenance
+
+refresh_club_predictions(uuid) and refresh_club_status(uuid) are
+SECURITY DEFINER, owned by postgres, with EXECUTE granted to PUBLIC,
+anon, authenticated and service_role. Neither explicitly authorises
+its caller. The former can modify or delete unscored predictions
+without an explicit window or target-type check.
+
+The stored-function source search identified update_club_active_status()
+as a caller. No direct references to these two functions were found
+in the searched Laravel and React source. Scheduled jobs and other
+possible callers remain unchecked. See DB-009, DB-010 and DB-011.
 
 ## 14. Views
 
@@ -433,7 +485,21 @@ Pending Step 26.8.
 
 ## 15. Triggers
 
-Pending Step 26.9.
+Full trigger inventory pending Step 26.9.
+
+Priority export covers six non-internal triggers across predictions,
+club_memberships and prediction_scores.
+
+- predictions: trg_predictions_updated_at and trg_update_club_predictions.
+  Neither explicitly enforces prediction deadlines in its reviewed body.
+- club_memberships: trg_update_club_active_status and
+  trg_update_club_predictions_membership. The first calls privileged
+  maintenance routines; the second has stored-window checks.
+- prediction_scores: trg_prediction_scores_changed and
+  trg_prediction_scores_updated_at.
+
+Both membership paths must be understood before altering either.
+Preserve scoring, aggregation and legitimate membership operations.
 
 ## 16. Realtime
 
@@ -447,9 +513,27 @@ Pending Step 26.11.
 
 Pending Step 26.12.
 
-## 19. Backup and recovery
+## 19. Backup, recovery and isolated testing
 
-Pending Step 26.13.
+Step 26.13 has been brought forward before remediation.
+
+Both hosted projects remain on Supabase Free. Hosted branching and a
+paid upgrade are deferred while a free local environment is evaluated.
+No Docker or local Supabase installation has yet been performed.
+
+An existing Laravel PostgreSQL integration suite uses the local
+perfect10_testing database at 127.0.0.1:5432, with connection guards
+and DatabaseTransactions. Four existing submission tests cover complete
+and incomplete initial gameweeks, unchanged predictions and later edits.
+Retain this environment and do not overwrite it.
+
+Proposed additional environment: local Supabase CLI and Docker using
+synthetic data, separate credentials and explicit local-only connections.
+Verify schema parity, extensions, roles, grants, RLS, RPCs, triggers,
+Auth and Realtime. Keep production jobs and external integrations isolated.
+
+Manual backups, secure storage and a verified restore are outstanding.
+Backups containing production data must never be committed to Git.
 
 ## 20. Planned architectural changes
 

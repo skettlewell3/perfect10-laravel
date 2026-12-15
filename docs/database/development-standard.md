@@ -159,7 +159,10 @@ Do not trust caller-supplied identity parameters
 without verifying the caller's authority to use them.
 
 Function execution privileges granted to PUBLIC
-must be explicitly assessed.
+must be explicitly assessed. Internal routines should not be
+callable by application roles without a documented requirement.
+Review trigger and scheduled-job callers before changing EXECUTE.
+Secure search paths must account for temporary schema resolution.
 
 Functions must not unintentionally expose restricted
 data through their return values.
@@ -257,14 +260,45 @@ determine submission eligibility.
 Client-supplied timestamps must not determine
 whether a prediction deadline has been met.
 
-Each prediction format must have a clearly defined
-authoritative submission window source.
+### Supported prediction window scenarios
 
-Per-fixture formats must enforce the applicable
-individual fixture submission window.
+Perfect10 supports the following scenarios:
 
-Gameweek formats must enforce the applicable
-shared gameweek submission window.
+- Individual fixture prediction windows in
+  per-fixture format competitions.
+- Shared prediction windows for fixtures
+  belonging to a normal gameweek.
+- Independent prediction windows for rearranged
+  or standalone fixtures within gameweek format
+  competitions.
+
+A competition's prediction format must not be
+assumed to determine every fixture's effective
+prediction window.
+
+Rearranged fixtures may fall outside their original
+gameweek and remain predictable independently
+through the fixtures page.
+
+This existing behaviour must be preserved.
+
+### Authoritative prediction windows
+
+Each fixture must have an authoritative effective
+prediction window.
+
+The existing stored fixture and gameweek timestamps are the
+proposed authoritative sources, subject to final verification.
+Preserve the current Laravel rules: PFX uses fixture timestamps;
+normal GWK uses the active league gameweek timestamps; standalone
+GWK uses fixture timestamps only for eligible rearranged stages.
+Upcoming fixture status and active campaign eligibility also matter.
+Laravel currently uses opening-inclusive, closing-exclusive boundaries.
+Verify React and database compatibility before adopting a shared rule.
+
+Prediction eligibility must not independently
+recalculate windows in a manner that conflicts
+with the effective fixture prediction window.
 
 Application interfaces, RLS policies, RPC functions
 and automated prediction processing must enforce
@@ -273,13 +307,47 @@ consistent submission window rules.
 Prediction opening and closing boundary semantics
 must be explicitly defined and tested.
 
+### Elevated prediction operations
+
+SECURITY DEFINER functions that bypass RLS must
+enforce the necessary identity, authorisation
+and prediction eligibility checks themselves,
+or rely on an independently enforced database
+control that applies to their execution context.
+
+Frontend restrictions alone must not be relied
+upon to enforce prediction integrity.
+
+### Club predictions
+
 Club prediction aggregation must respect the
 applicable prediction submission window and
 protect historical scored predictions from
 unauthorised modification.
 
-Authorisation checks must apply consistently
-across all supported prediction write paths.
+Internal club maintenance functions must not be
+directly accessible to ordinary application roles
+unless explicitly required and appropriately
+authorised.
+
+### Testing requirements
+
+Prediction security tests must cover:
+
+- Normal per-fixture submissions.
+- Normal gameweek submissions.
+- Rearranged standalone fixtures.
+- Submissions before the opening time.
+- Submissions at prediction window boundaries.
+- Submissions after the closing time.
+- Unauthorised prediction modifications.
+- Club prediction aggregation.
+- Protection of historical scored predictions.
+- React and Laravel application compatibility.
+
+Tests involving unauthorised operations must
+use isolated test data rather than live
+production predictions.
 
 ## 13. Statistics and data exposure
 
@@ -355,6 +423,12 @@ but are not a substitute for PostgreSQL security tests.
 
 Significant production database changes must be
 tested in an isolated representative environment.
+Preserve the guarded local perfect10_testing suite.
+Use synthetic identities and data for local Supabase security tests.
+Verify the target host, database and project before destructive
+test commands; never link or reset production for testing.
+Prevent local jobs, email, provisioning and other integrations
+from reaching production services.
 
 ## 16. Production change management
 
@@ -366,7 +440,10 @@ when changes could affect application availability
 or prediction submissions.
 
 Backup and recovery arrangements must be
-understood before significant changes.
+understood before significant changes. Verify restoration in isolation.
+Use explicit approval for production changes and account for lock
+contention, active submissions, scheduled jobs and rollback data loss.
+Do not assume that a Git branch isolates a hosted database.
 
 Successful migration execution alone does not
 establish successful application behaviour.
