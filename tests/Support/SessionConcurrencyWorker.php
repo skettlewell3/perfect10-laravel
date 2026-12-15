@@ -30,7 +30,7 @@ config()->set([
     'session.files' => $directory.'/sessions',
     'session.cookie' => 'concurrency_test_session',
     'session.lifetime' => 4320,
-    'session.encrypt' => false,
+    'session.encrypt' => true,
     'session.lottery' => [0, 100],
     'session.block' => true,
     'session.block_store' => 'file',
