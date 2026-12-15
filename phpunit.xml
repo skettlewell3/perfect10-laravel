@@ -29,6 +29,7 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="SESSION_ENCRYPT" value="true" force="true"/>
         <env name="SESSION_BLOCK" value="true" force="true"/>
         <env name="SESSION_BLOCK_STORE" value="array" force="true"/>
         <env name="SESSION_BLOCK_LOCK_SECONDS" value="120" force="true"/>
